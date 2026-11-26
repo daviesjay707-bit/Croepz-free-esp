@@ -1,0 +1,613 @@
+--// CROEPZ SKELETON ESP
+--// Made by Croepz
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local Enabled = true
+local ESP = {}
+
+--------------------------------------------------
+-- UI
+--------------------------------------------------
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "CroepzESP"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
+
+-- Main menu
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(230, 115)
+Main.Position = UDim2.new(0, 20, 0.5, -60)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = Main
+
+local RainbowStroke = Instance.new("UIStroke")
+RainbowStroke.Thickness = 2
+RainbowStroke.Parent = Main
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -45, 0, 32)
+Title.Position = UDim2.fromOffset(10, 5)
+Title.BackgroundTransparency = 1
+Title.Text = "Croepz ESP"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 19
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Main
+
+-- Credit
+local Credit = Instance.new("TextLabel")
+Credit.Size = UDim2.new(1, -20, 0, 20)
+Credit.Position = UDim2.fromOffset(10, 34)
+Credit.BackgroundTransparency = 1
+Credit.Text = "Made by Croepz"
+Credit.Font = Enum.Font.Gotham
+Credit.TextSize = 12
+Credit.TextColor3 = Color3.fromRGB(170, 170, 170)
+Credit.TextXAlignment = Enum.TextXAlignment.Left
+Credit.Parent = Main
+
+-- ESP toggle
+local Toggle = Instance.new("TextButton")
+Toggle.Size = UDim2.new(1, -20, 0, 38)
+Toggle.Position = UDim2.fromOffset(10, 62)
+Toggle.BackgroundColor3 = Color3.fromRGB(45, 180, 90)
+Toggle.BorderSizePixel = 0
+Toggle.Text = "Skeleton ESP: ON"
+Toggle.Font = Enum.Font.GothamBold
+Toggle.TextSize = 14
+Toggle.TextColor3 = Color3.new(1, 1, 1)
+Toggle.Parent = Main
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 7)
+ToggleCorner.Parent = Toggle
+
+-- Minimize button
+local Minimize = Instance.new("TextButton")
+Minimize.Size = UDim2.fromOffset(30, 30)
+Minimize.Position = UDim2.new(1, -35, 0, 5)
+Minimize.BackgroundTransparency = 1
+Minimize.Text = "−"
+Minimize.Font = Enum.Font.GothamBold
+Minimize.TextSize = 22
+Minimize.TextColor3 = Color3.new(1, 1, 1)
+Minimize.Parent = Main
+
+--------------------------------------------------
+-- Small C button
+--------------------------------------------------
+
+local CButton = Instance.new("TextButton")
+CButton.Name = "CroepzButton"
+CButton.Size = UDim2.fromOffset(48, 48)
+CButton.Position = Main.Position
+CButton.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+CButton.BorderSizePixel = 0
+CButton.Text = "C"
+CButton.TextSize = 22
+CButton.Font = Enum.Font.GothamBold
+CButton.TextColor3 = Color3.new(1, 1, 1)
+CButton.Visible = false
+CButton.Parent = Gui
+
+local CCorner = Instance.new("UICorner")
+CCorner.CornerRadius = UDim.new(1, 0)
+CCorner.Parent = CButton
+
+local CStroke = Instance.new("UIStroke")
+CStroke.Thickness = 2
+CStroke.Parent = CButton
+
+--------------------------------------------------
+-- Rainbow
+--------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	local hue = (os.clock() % 5) / 5
+	local color = Color3.fromHSV(hue, 1, 1)
+
+	RainbowStroke.Color = color
+	CStroke.Color = color
+	Title.TextColor3 = color
+end)
+
+--------------------------------------------------
+-- Skeleton
+--------------------------------------------------
+
+local Bones = {
+	-- R15
+	{"Head", "UpperTorso"},
+	{"UpperTorso", "LowerTorso"},
+
+	{"UpperTorso", "LeftUpperArm"},
+	{"LeftUpperArm", "LeftLowerArm"},
+	{"LeftLowerArm", "LeftHand"},
+
+	{"UpperTorso", "RightUpperArm"},
+	{"RightUpperArm", "RightLowerArm"},
+	{"RightLowerArm", "RightHand"},
+
+	{"LowerTorso", "LeftUpperLeg"},
+	{"LeftUpperLeg", "LeftLowerLeg"},
+	{"LeftLowerLeg", "LeftFoot"},
+
+	{"LowerTorso", "RightUpperLeg"},
+	{"RightUpperLeg", "RightLowerLeg"},
+	{"RightLowerLeg", "RightFoot"},
+
+	-- R6
+	{"Torso", "Head"},
+	{"Torso", "Left Arm"},
+	{"Torso", "Right Arm"},
+	{"Torso", "Left Leg"},
+	{"Torso", "Right Leg"},
+}
+
+local function destroyESP(player)
+	local data = ESP[player]
+
+	if not data then
+		return
+	end
+
+	for _, item in ipairs(data) do
+		if item.Beam then item.Beam:Destroy() end
+		if item.Attachment0 then item.Attachment0:Destroy() end
+		if item.Attachment1 then item.Attachment1:Destroy() end
+	end
+
+	ESP[player] = nil
+end
+
+local function createESP(player)
+	if player == LocalPlayer or not Enabled then
+		return
+	end
+
+	destroyESP(player)
+
+	local character = player.Character
+	if not character then
+		return
+	end
+
+	local objects = {}
+	ESP[player] = objects
+
+	for _, bone in ipairs(Bones) do
+		local part0 = character:FindFirstChild(bone[1])
+		local part1 = character:FindFirstChild(bone[2])
+
+		if part0 and part1 then
+			local a0 = Instance.new("Attachment")
+			a0.Parent = part0
+
+			local a1 = Instance.new("Attachment")
+			a1.Parent = part1
+
+			local beam = Instance.new("Beam")
+			beam.Attachment0 = a0
+			beam.Attachment1 = a1
+			beam.Width0 = 0.055
+			beam.Width1 = 0.055
+			beam.FaceCamera = true
+			beam.LightEmission = 1
+			beam.ZOffset = 5
+			beam.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			beam.Parent = workspace
+
+			table.insert(objects, {
+				Beam = beam,
+				Attachment0 = a0,
+				Attachment1 = a1
+			})
+		end
+	end
+end
+
+--------------------------------------------------
+-- Players
+--------------------------------------------------
+
+local function setupPlayer(player)
+	if player == LocalPlayer then
+		return
+	end
+
+	player.CharacterAdded:Connect(function()
+		task.wait(0.1)
+
+		if Enabled then
+			createESP(player)
+		end
+	end)
+
+	player.CharacterRemoving:Connect(function()
+		destroyESP(player)
+	end)
+
+	if player.Character then
+		createESP(player)
+	end
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+	setupPlayer(player)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+
+Players.PlayerRemoving:Connect(function(player)
+	destroyESP(player)
+end)
+
+--------------------------------------------------
+-- ESP toggle
+--------------------------------------------------
+
+Toggle.MouseButton1Click:Connect(function()
+	Enabled = not Enabled
+
+	if Enabled then
+		Toggle.Text = "Skeleton ESP: ON"
+		Toggle.BackgroundColor3 = Color3.fromRGB(45, 180, 90)
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer then
+				createESP(player)
+			end
+		end
+	else
+		Toggle.Text = "Skeleton ESP: OFF"
+		Toggle.BackgroundColor3 = Color3.fromRGB(180, 55, 55)
+
+		for player in pairs(ESP) do
+			destroyESP(player)
+		end
+	end
+end)
+
+--------------------------------------------------
+-- Minimize
+--------------------------------------------------
+
+Minimize.MouseButton1Click:Connect(function()
+	-- Put the C exactly where the menu was
+	CButton.Position = Main.Position
+
+	Main.Visible = false
+	CButton.Visible = true
+end)
+
+--------------------------------------------------
+-- Unminimize
+--------------------------------------------------
+
+CButton.MouseButton1Click:Connect(function()
+	-- Put menu back where the C is
+	Main.Position = CButton.Position
+
+	CButton.Visible = false
+	Main.Visible = true
+end)--// CROEPZ SKELETON ESP
+--// Made by Croepz
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local Enabled = true
+local ESP = {}
+
+--------------------------------------------------
+-- UI
+--------------------------------------------------
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "CroepzESP"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
+
+-- Main menu
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(230, 115)
+Main.Position = UDim2.new(0, 20, 0.5, -60)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = Main
+
+local RainbowStroke = Instance.new("UIStroke")
+RainbowStroke.Thickness = 2
+RainbowStroke.Parent = Main
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -45, 0, 32)
+Title.Position = UDim2.fromOffset(10, 5)
+Title.BackgroundTransparency = 1
+Title.Text = "Croepz ESP"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 19
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Main
+
+-- Credit
+local Credit = Instance.new("TextLabel")
+Credit.Size = UDim2.new(1, -20, 0, 20)
+Credit.Position = UDim2.fromOffset(10, 34)
+Credit.BackgroundTransparency = 1
+Credit.Text = "Made by Croepz"
+Credit.Font = Enum.Font.Gotham
+Credit.TextSize = 12
+Credit.TextColor3 = Color3.fromRGB(170, 170, 170)
+Credit.TextXAlignment = Enum.TextXAlignment.Left
+Credit.Parent = Main
+
+-- ESP toggle
+local Toggle = Instance.new("TextButton")
+Toggle.Size = UDim2.new(1, -20, 0, 38)
+Toggle.Position = UDim2.fromOffset(10, 62)
+Toggle.BackgroundColor3 = Color3.fromRGB(45, 180, 90)
+Toggle.BorderSizePixel = 0
+Toggle.Text = "Skeleton ESP: ON"
+Toggle.Font = Enum.Font.GothamBold
+Toggle.TextSize = 14
+Toggle.TextColor3 = Color3.new(1, 1, 1)
+Toggle.Parent = Main
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 7)
+ToggleCorner.Parent = Toggle
+
+-- Minimize button
+local Minimize = Instance.new("TextButton")
+Minimize.Size = UDim2.fromOffset(30, 30)
+Minimize.Position = UDim2.new(1, -35, 0, 5)
+Minimize.BackgroundTransparency = 1
+Minimize.Text = "−"
+Minimize.Font = Enum.Font.GothamBold
+Minimize.TextSize = 22
+Minimize.TextColor3 = Color3.new(1, 1, 1)
+Minimize.Parent = Main
+
+--------------------------------------------------
+-- Small C button
+--------------------------------------------------
+
+local CButton = Instance.new("TextButton")
+CButton.Name = "CroepzButton"
+CButton.Size = UDim2.fromOffset(48, 48)
+CButton.Position = Main.Position
+CButton.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+CButton.BorderSizePixel = 0
+CButton.Text = "C"
+CButton.TextSize = 22
+CButton.Font = Enum.Font.GothamBold
+CButton.TextColor3 = Color3.new(1, 1, 1)
+CButton.Visible = false
+CButton.Parent = Gui
+
+local CCorner = Instance.new("UICorner")
+CCorner.CornerRadius = UDim.new(1, 0)
+CCorner.Parent = CButton
+
+local CStroke = Instance.new("UIStroke")
+CStroke.Thickness = 2
+CStroke.Parent = CButton
+
+--------------------------------------------------
+-- Rainbow
+--------------------------------------------------
+
+RunService.RenderStepped:Connect(function()
+	local hue = (os.clock() % 5) / 5
+	local color = Color3.fromHSV(hue, 1, 1)
+
+	RainbowStroke.Color = color
+	CStroke.Color = color
+	Title.TextColor3 = color
+end)
+
+--------------------------------------------------
+-- Skeleton
+--------------------------------------------------
+
+local Bones = {
+	-- R15
+	{"Head", "UpperTorso"},
+	{"UpperTorso", "LowerTorso"},
+
+	{"UpperTorso", "LeftUpperArm"},
+	{"LeftUpperArm", "LeftLowerArm"},
+	{"LeftLowerArm", "LeftHand"},
+
+	{"UpperTorso", "RightUpperArm"},
+	{"RightUpperArm", "RightLowerArm"},
+	{"RightLowerArm", "RightHand"},
+
+	{"LowerTorso", "LeftUpperLeg"},
+	{"LeftUpperLeg", "LeftLowerLeg"},
+	{"LeftLowerLeg", "LeftFoot"},
+
+	{"LowerTorso", "RightUpperLeg"},
+	{"RightUpperLeg", "RightLowerLeg"},
+	{"RightLowerLeg", "RightFoot"},
+
+	-- R6
+	{"Torso", "Head"},
+	{"Torso", "Left Arm"},
+	{"Torso", "Right Arm"},
+	{"Torso", "Left Leg"},
+	{"Torso", "Right Leg"},
+}
+
+local function destroyESP(player)
+	local data = ESP[player]
+
+	if not data then
+		return
+	end
+
+	for _, item in ipairs(data) do
+		if item.Beam then item.Beam:Destroy() end
+		if item.Attachment0 then item.Attachment0:Destroy() end
+		if item.Attachment1 then item.Attachment1:Destroy() end
+	end
+
+	ESP[player] = nil
+end
+
+local function createESP(player)
+	if player == LocalPlayer or not Enabled then
+		return
+	end
+
+	destroyESP(player)
+
+	local character = player.Character
+	if not character then
+		return
+	end
+
+	local objects = {}
+	ESP[player] = objects
+
+	for _, bone in ipairs(Bones) do
+		local part0 = character:FindFirstChild(bone[1])
+		local part1 = character:FindFirstChild(bone[2])
+
+		if part0 and part1 then
+			local a0 = Instance.new("Attachment")
+			a0.Parent = part0
+
+			local a1 = Instance.new("Attachment")
+			a1.Parent = part1
+
+			local beam = Instance.new("Beam")
+			beam.Attachment0 = a0
+			beam.Attachment1 = a1
+			beam.Width0 = 0.055
+			beam.Width1 = 0.055
+			beam.FaceCamera = true
+			beam.LightEmission = 1
+			beam.ZOffset = 5
+			beam.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			beam.Parent = workspace
+
+			table.insert(objects, {
+				Beam = beam,
+				Attachment0 = a0,
+				Attachment1 = a1
+			})
+		end
+	end
+end
+
+--------------------------------------------------
+-- Players
+--------------------------------------------------
+
+local function setupPlayer(player)
+	if player == LocalPlayer then
+		return
+	end
+
+	player.CharacterAdded:Connect(function()
+		task.wait(0.1)
+
+		if Enabled then
+			createESP(player)
+		end
+	end)
+
+	player.CharacterRemoving:Connect(function()
+		destroyESP(player)
+	end)
+
+	if player.Character then
+		createESP(player)
+	end
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+	setupPlayer(player)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+
+Players.PlayerRemoving:Connect(function(player)
+	destroyESP(player)
+end)
+
+--------------------------------------------------
+-- ESP toggle
+--------------------------------------------------
+
+Toggle.MouseButton1Click:Connect(function()
+	Enabled = not Enabled
+
+	if Enabled then
+		Toggle.Text = "Skeleton ESP: ON"
+		Toggle.BackgroundColor3 = Color3.fromRGB(45, 180, 90)
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer then
+				createESP(player)
+			end
+		end
+	else
+		Toggle.Text = "Skeleton ESP: OFF"
+		Toggle.BackgroundColor3 = Color3.fromRGB(180, 55, 55)
+
+		for player in pairs(ESP) do
+			destroyESP(player)
+		end
+	end
+end)
+
+--------------------------------------------------
+-- Minimize
+--------------------------------------------------
+
+Minimize.MouseButton1Click:Connect(function()
+	-- Put the C exactly where the menu was
+	CButton.Position = Main.Position
+
+	Main.Visible = false
+	CButton.Visible = true
+end)
+
+--------------------------------------------------
+-- Unminimize
+--------------------------------------------------
+
+CButton.MouseButton1Click:Connect(function()
+	-- Put menu back where the C is
+	Main.Position = CButton.Position
+
+	CButton.Visible = false
+	Main.Visible = true
+end)
